@@ -222,7 +222,17 @@ class ExactInference(InferenceModule):
         positions after a time update from a particular position.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        newBelief = util.Counter()
+        for pos in self.beliefs:
+            if self.beliefs[pos] > 0:
+                newPosDist = self.getPositionDistribution(self.setGhostPosition(gameState, pos))
+                # newPostDist[p] = Pr( ghost is at position p at time t + 1 | ghost is at position pos at time t )
+                for end in newPosDist:
+                    toAdd = newPosDist[end]*self.beliefs[pos]
+                    # NEED TO MULTIPLY BEFORE SUMMING
+                    newBelief[end] = newBelief[end] + toAdd
+        for belief in self.beliefs:
+            self.beliefs[belief] = newBelief[belief]
 
     def getBeliefDistribution(self):
         return self.beliefs
