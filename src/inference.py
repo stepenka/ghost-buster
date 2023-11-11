@@ -300,6 +300,7 @@ class ParticleFilter(InferenceModule):
         distance between a particle and Pacman's position.
         """
         noisyDistance = observation
+        # print(noisyDistance)
         emissionModel = busters.getObservationDistribution(noisyDistance)
         pacmanPosition = gameState.getPacmanPosition()
         "*** YOUR CODE HERE ***"
@@ -308,17 +309,23 @@ class ParticleFilter(InferenceModule):
             for pos in particleLocations:
                 particleLocations[pos] = 0
             particleLocations[self.getJailPosition()] = 1
+            # print(particleLocations)
         else:
             for pos in self.beliefs:
                 for particle in self.particles:
                     if particle == pos:
                         particleLocations[pos] += 1
+            # print(particleLocations)
+            belief = util.Counter()
             for location in particleLocations:
                 trueDistance = util.manhattanDistance(location, pacmanPosition)
                 if emissionModel[trueDistance] > 0:
-                    particleLocations[location] += particleLocations[location]*emissionModel[trueDistance]
+                    belief[location] += particleLocations[location]*emissionModel[trueDistance]
+                    # print(belief[location])
                 # Change to use true distance found using manhattan distance
+            particleLocations = belief
             particleLocations.normalize()
+            # print(particleLocations)
             if particleLocations.totalCount() == 0:
                 self.initializeUniformly(gameState)
                 particleLocations = self.getBeliefDistribution()
@@ -326,6 +333,7 @@ class ParticleFilter(InferenceModule):
             for i in range(self.numParticles):
                 sample.append(util.sampleFromCounter(particleLocations))
             self.particles = sample
+        # print(particleLocations)
         return particleLocations
 
     def elapseTime(self, gameState):
