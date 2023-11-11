@@ -308,23 +308,24 @@ class ParticleFilter(InferenceModule):
             for pos in particleLocations:
                 particleLocations[pos] = 0
             particleLocations[self.getJailPosition()] = 1
-        for pos in self.beliefs:
-            for particle in self.particles:
-                if particle == pos:
-                    particleLocations[pos] += 1
-        for location in particleLocations:
-            trueDistance = util.manhattanDistance(location, pacmanPosition)
-            if emissionModel[trueDistance] > 0:
-                particleLocations[location] += particleLocations[location]*emissionModel[trueDistance]
-            # Change to use true distance found using manhattan distance
-        particleLocations.normalize()
-        if particleLocations.totalCount() == 0:
-            self.initializeUniformly(gameState)
-            particleLocations = self.getBeliefDistribution()
-        sample = list()
-        for i in range(self.numParticles):
-            sample.append(util.sampleFromCounter(particleLocations))
-        self.particles = sample
+        else:
+            for pos in self.beliefs:
+                for particle in self.particles:
+                    if particle == pos:
+                        particleLocations[pos] += 1
+            for location in particleLocations:
+                trueDistance = util.manhattanDistance(location, pacmanPosition)
+                if emissionModel[trueDistance] > 0:
+                    particleLocations[location] += particleLocations[location]*emissionModel[trueDistance]
+                # Change to use true distance found using manhattan distance
+            particleLocations.normalize()
+            if particleLocations.totalCount() == 0:
+                self.initializeUniformly(gameState)
+                particleLocations = self.getBeliefDistribution()
+            sample = list()
+            for i in range(self.numParticles):
+                sample.append(util.sampleFromCounter(particleLocations))
+            self.particles = sample
         return particleLocations
 
     def elapseTime(self, gameState):
@@ -342,7 +343,13 @@ class ParticleFilter(InferenceModule):
         a belief distribution.
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        transitions = dict()
+        for position in self.legalPositions:
+            newPosDist = self.getPositionDistribution(self.setGhostPosition(gameState, position))
+            transitions.update({position: newPosDist})
+            # Make dict of type {position: newPosDist} then sample over this so each new particle is just an old particle moving to a legal position
+        for i in range(self.numParticles):
+            self.particles[i] = util.sample(transitions.get(self.particles[i]))
 
     def getBeliefDistribution(self):
         """
