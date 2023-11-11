@@ -267,6 +267,10 @@ class ParticleFilter(InferenceModule):
         weight with each position) is incorrect and may produce errors.
         """
         "*** YOUR CODE HERE ***"
+        particles = list()
+        for i in range(self.numParticles):
+            particles.append(self.legalPositions[i % len(self.legalPositions)])
+        self.particles = particles
 
     def observe(self, observation, gameState):
         """
@@ -299,7 +303,29 @@ class ParticleFilter(InferenceModule):
         emissionModel = busters.getObservationDistribution(noisyDistance)
         pacmanPosition = gameState.getPacmanPosition()
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        particleLocations = util.Counter()
+        if noisyDistance == None:
+            for pos in particleLocations:
+                particleLocations[pos] = 0
+            particleLocations[self.getJailPosition()] = 1
+        for pos in self.beliefs:
+            for particle in self.particles:
+                if particle == pos:
+                    particleLocations[pos] += 1
+        for location in particleLocations:
+            trueDistance = util.manhattanDistance(location, pacmanPosition)
+            if emissionModel[trueDistance] > 0:
+                particleLocations[location] += particleLocations[location]*emissionModel[trueDistance]
+            # Change to use true distance found using manhattan distance
+        particleLocations.normalize()
+        if particleLocations.totalCount() == 0:
+            self.initializeUniformly(gameState)
+            particleLocations = self.getBeliefDistribution()
+        sample = list()
+        for i in range(self.numParticles):
+            sample.append(util.sampleFromCounter(particleLocations))
+        self.particles = sample
+        return particleLocations
 
     def elapseTime(self, gameState):
         """
@@ -326,7 +352,15 @@ class ParticleFilter(InferenceModule):
         Counter object)
         """
         "*** YOUR CODE HERE ***"
-        util.raiseNotDefined()
+        beliefs = util.Counter()
+        for particle in self.particles:
+            if particle in beliefs:
+                beliefs[particle] += 1
+            else: 
+                beliefs[particle] = 1
+        beliefs.normalize()
+        self.beliefs = beliefs
+        return self.beliefs
 
 class MarginalInference(InferenceModule):
     """
