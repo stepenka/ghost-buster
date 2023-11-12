@@ -299,7 +299,6 @@ class ParticleFilter(InferenceModule):
         distance between a particle and Pacman's position.
         """
         noisyDistance = observation
-        # print(noisyDistance)
         emissionModel = busters.getObservationDistribution(noisyDistance)
         pacmanPosition = gameState.getPacmanPosition()
         "*** YOUR CODE HERE ***"
@@ -308,32 +307,31 @@ class ParticleFilter(InferenceModule):
                 for particle in self.particles:
                     if particle == pos:
                         particleLocations[pos] += 1
-            # print(particleLocations)
+        # CHECKING IF GHOST IN JAIL
         if noisyDistance == None:
             for pos in particleLocations:
                 particleLocations[pos] = 0
             particleLocations[self.getJailPosition()] = 1
             for i in range(self.numParticles):
                 self.particles[i] = self.getJailPosition()
-            # print(particleLocations)
         else:
+            # REWEIGHING
             belief = util.Counter()
             for location in self.legalPositions:
                 trueDistance = util.manhattanDistance(location, pacmanPosition)
                 if emissionModel[trueDistance] > 0:
                     belief[location] += particleLocations[location]*emissionModel[trueDistance]
-                    # print(belief[location])
                 # Change to use true distance found using manhattan distance
             particleLocations = belief
             particleLocations.normalize()
-            # print(particleLocations)
+            self.beliefs = particleLocations
+            # CHECKING IF TOTAL WEIGHT = 0
             if particleLocations.totalCount() == 0:
                 self.initializeUniformly(gameState)
                 particleLocations = self.getBeliefDistribution()
+            # RESAMPLING
             for i in range(self.numParticles):
                 self.particles[i] = util.sampleFromCounter(particleLocations)
-        # print(particleLocations)
-        # return particleLocations
 
     def elapseTime(self, gameState):
         """
@@ -359,6 +357,7 @@ class ParticleFilter(InferenceModule):
             # Make dict of type {position: newPosDist} then sample over this so each new particle is just an old particle moving to a legal position
         for i in range(self.numParticles):
             self.particles[i] = util.sample(transitions.get(self.particles[i]))
+        self.beliefs = self.getBeliefDistribution()
 
     def getBeliefDistribution(self):
         """
