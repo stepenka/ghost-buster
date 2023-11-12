@@ -158,10 +158,11 @@ class ExactInference(InferenceModule):
             for p in self.legalPositions:
                 allPossible[p] = 0
             allPossible[self.getJailPosition()] = 1
-        for p in self.legalPositions:
-            trueDistance = util.manhattanDistance(p, pacmanPosition)
-            if emissionModel[trueDistance] > 0:
-                allPossible[p] = emissionModel[trueDistance]*self.beliefs[p]
+        else:
+            for p in self.legalPositions:
+                trueDistance = util.manhattanDistance(p, pacmanPosition)
+                if emissionModel[trueDistance] > 0:
+                    allPossible[p] = emissionModel[trueDistance]*self.beliefs[p]
 
         "*** END YOUR CODE HERE ***"
 
@@ -223,16 +224,14 @@ class ExactInference(InferenceModule):
         """
         "*** YOUR CODE HERE ***"
         newBelief = util.Counter()
-        for pos in self.beliefs:
+        for pos in self.legalPositions:
             if self.beliefs[pos] > 0:
                 newPosDist = self.getPositionDistribution(self.setGhostPosition(gameState, pos))
                 # newPostDist[p] = Pr( ghost is at position p at time t + 1 | ghost is at position pos at time t )
                 for end in newPosDist:
-                    toAdd = newPosDist[end]*self.beliefs[pos]
                     # NEED TO MULTIPLY BEFORE SUMMING
-                    newBelief[end] = newBelief[end] + toAdd
-        for belief in self.beliefs:
-            self.beliefs[belief] = newBelief[belief]
+                    newBelief[end] += newPosDist[end]*self.beliefs[pos]
+        self.beliefs = newBelief
 
     def getBeliefDistribution(self):
         return self.beliefs
@@ -305,19 +304,21 @@ class ParticleFilter(InferenceModule):
         pacmanPosition = gameState.getPacmanPosition()
         "*** YOUR CODE HERE ***"
         particleLocations = util.Counter()
-        if noisyDistance == None:
-            for pos in particleLocations:
-                particleLocations[pos] = 0
-            particleLocations[self.getJailPosition()] = 1
-            # print(particleLocations)
-        else:
-            for pos in self.beliefs:
+        for pos in self.beliefs:
                 for particle in self.particles:
                     if particle == pos:
                         particleLocations[pos] += 1
             # print(particleLocations)
+        if noisyDistance == None:
+            for pos in particleLocations:
+                particleLocations[pos] = 0
+            particleLocations[self.getJailPosition()] = 1
+            for i in range(self.numParticles):
+                self.particles[i] = self.getJailPosition()
+            # print(particleLocations)
+        else:
             belief = util.Counter()
-            for location in particleLocations:
+            for location in self.legalPositions:
                 trueDistance = util.manhattanDistance(location, pacmanPosition)
                 if emissionModel[trueDistance] > 0:
                     belief[location] += particleLocations[location]*emissionModel[trueDistance]
@@ -329,12 +330,10 @@ class ParticleFilter(InferenceModule):
             if particleLocations.totalCount() == 0:
                 self.initializeUniformly(gameState)
                 particleLocations = self.getBeliefDistribution()
-            sample = list()
             for i in range(self.numParticles):
-                sample.append(util.sampleFromCounter(particleLocations))
-            self.particles = sample
+                self.particles[i] = util.sampleFromCounter(particleLocations)
         # print(particleLocations)
-        return particleLocations
+        # return particleLocations
 
     def elapseTime(self, gameState):
         """
@@ -352,6 +351,8 @@ class ParticleFilter(InferenceModule):
         """
         "*** YOUR CODE HERE ***"
         transitions = dict()
+        if self.particles[0] == self.getJailPosition():
+            return
         for position in self.legalPositions:
             newPosDist = self.getPositionDistribution(self.setGhostPosition(gameState, position))
             transitions.update({position: newPosDist})
@@ -369,10 +370,7 @@ class ParticleFilter(InferenceModule):
         "*** YOUR CODE HERE ***"
         beliefs = util.Counter()
         for particle in self.particles:
-            if particle in beliefs:
-                beliefs[particle] += 1
-            else: 
-                beliefs[particle] = 1
+            beliefs[particle] += 1
         beliefs.normalize()
         self.beliefs = beliefs
         return self.beliefs

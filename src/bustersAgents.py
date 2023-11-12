@@ -165,21 +165,24 @@ class GreedyBustersAgent(BustersAgent):
         "*** YOUR CODE HERE ***"
         bestPositions = list()
         for i in range(len(livingGhostPositionDistributions)):
-            maxVal = 0
-            maxPos = 0
             for pos in livingGhostPositionDistributions[i]:
-                if livingGhostPositionDistributions[i][pos] > maxVal:
-                    maxVal = livingGhostPositionDistributions[i][pos]
+                maxPos = pos
+                break
+            for pos in livingGhostPositionDistributions[i]:
+                if livingGhostPositionDistributions[i][pos] > livingGhostPositionDistributions[i][maxPos]:
                     maxPos = pos
             bestPositions.append(maxPos)
         closestPos = bestPositions[0]
         for pos in bestPositions:
             if self.distancer.getDistance(pacmanPosition, pos) < self.distancer.getDistance(pacmanPosition, closestPos):
                 closestPos = pos
-        bestMove = legal[0]
+        for action in legal:
+            bestMove = action
+            break
         for action in legal:
             successorPosition = Actions.getSuccessor(pacmanPosition, action)
             currentMoveDist = self.distancer.getDistance(successorPosition, closestPos)
             if currentMoveDist < self.distancer.getDistance(Actions.getSuccessor(pacmanPosition, bestMove), closestPos):
                 bestMove = action
+        # print(bestMove)
         return bestMove
